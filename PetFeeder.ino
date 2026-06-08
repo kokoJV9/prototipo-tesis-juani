@@ -123,6 +123,8 @@ void sensorTask(void* param) {
     int raw = adcSum / samples;
     foodGrams = (raw / 4095.0f) * FOOD_MAX_GRAMS;
     foodGrams = constrain(foodGrams, 0.0f, FOOD_MAX_GRAMS);
+    Serial.printf("[Pot GPIO%d] ADC=%d  peso=%.1fg  (%.0f%%)\n",
+                  POT_FOOD_PIN, raw, foodGrams, (foodGrams / FOOD_MAX_GRAMS) * 100.0f);
 
     // --- Sensor ultrasónico HC-SR04 (compartimiento desecho) ---
     // Ejemplo:
