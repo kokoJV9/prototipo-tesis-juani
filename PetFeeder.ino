@@ -31,7 +31,8 @@ const int   daylightOffset_sec = 0;
 // ─── Configuración del dispensador ───────────────────────
 extern const char*  PET_NAME       = "Firulais";   // Nombre de la mascota
 extern const int    PORTIONS_TOTAL = 3;            // Porciones por día
-extern const float  FOOD_MAX_GRAMS = 300.0;        // Gramos = plato lleno
+extern const float  FOOD_MAX_GRAMS = 500.0;        // Gramos = plato lleno
+static const int    POT_FOOD_PIN   = 13;          // Potenciómetro provisional (ADC2)
 // Horarios de dispense (formato "HH:MM")
 const char*  MEAL_TIMES[]   = {"08:00", "13:00", "20:00"};
 
@@ -113,9 +114,15 @@ void sensorTask(void* param) {
     //   scale.begin(DOUT_PIN, CLK_PIN);
     //   foodGrams = scale.get_units(5);  // promedio de 5 lecturas
     //
-    // Por ahora, valor simulado:
-    foodGrams = 120.0 + random(-5, 5);
-    if (foodGrams < 0) foodGrams = 0;
+    // Potenciómetro en GPIO13 → 0..500g (provisional hasta celda de carga)
+    const int samples = 8;
+    long adcSum = 0;
+    for (int i = 0; i < samples; i++) {
+      adcSum += analogRead(POT_FOOD_PIN);
+    }
+    int raw = adcSum / samples;
+    foodGrams = (raw / 4095.0f) * FOOD_MAX_GRAMS;
+    foodGrams = constrain(foodGrams, 0.0f, FOOD_MAX_GRAMS);
 
     // --- Sensor ultrasónico HC-SR04 (compartimiento desecho) ---
     // Ejemplo:
@@ -246,6 +253,9 @@ void setup() {
   history[1] = {"13:01", 200, true};
   history[2] = {"20:05", 180, false};
   historyCount = 3;
+
+  // ── ADC potenciómetro (rango 0–3.3V) ───────────────
+  analogSetAttenuation(ADC_11db);
 
   // ── Tareas ──────────────────────────────────────────
   xTaskCreate(timeTask,   "timeTask",   4096, NULL, 1, NULL);
